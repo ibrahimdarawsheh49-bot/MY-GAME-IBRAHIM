@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Ibrahim.7</title>
+<title>Ibrahim.7 v1.1 — مغامرة المنصات</title>
+<meta name="description" content="Ibrahim.7 لعبة منصات عربية مجانية: مغامرة من 8 مراحل، سباق وقت، وتحدي البقاء. العب مباشرة من المتصفح.">
+<meta name="theme-color" content="#0b1630">
 <style>
 :root{--ink:#14213d;--sun:#ffc933;--teal:#12b5a5;--paper:#fff}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -28,11 +30,26 @@ h1{background:linear-gradient(#fff6b0,#ffc933 50%,#ff7a2f);-webkit-background-cl
 .row{max-width:80%;background:#ffffff1c;border:1px solid #ffffff55;border-radius:22px;padding:2.4vmin;box-shadow:0 12px 40px #0008}
 button{background:linear-gradient(#fff,#cfe0ff);min-width:17vmin;transition:transform .1s}
 button:hover,button:focus-visible{background:linear-gradient(#ffe680,#ffb325);transform:translateY(-3px) scale(1.04)}
+
+/* تحسينات الإصدار 1.1 */
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#ui{overscroll-behavior:contain}
+#pad button{border:3px solid #14213d;background:linear-gradient(#ffffffed,#cfe0ffdf);box-shadow:0 4px 0 #14213d;backdrop-filter:blur(5px)}
+#pad button:active{transform:scale(.94);background:linear-gradient(#ffe680,#ffb325)}
+@media(max-width:700px){
+ #pad{padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+ #pad button{width:clamp(48px,13vw,64px);height:clamp(48px,13vw,64px);font-size:clamp(19px,5vw,24px)}
+ .row{max-width:96%;gap:10px;padding:12px}
+ button{font-size:clamp(14px,3.5vw,20px);padding:10px 14px;min-width:0}
+ #ui{gap:10px;padding:12px}
+ #ui p{font-size:clamp(12px,3vw,17px)}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
 <div id="wrap"><canvas id="c"></canvas><div id="ui"></div></div>
-<div id="pad"><div><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button></div><div><button data-k="KeyP">❚❚</button><button data-k="ShiftLeft">⚡</button><button data-k="Space">▲</button></div></div>
+<div id="pad"><div><button data-k="ArrowLeft" aria-label="تحرك يساراً">◀</button><button data-k="ArrowRight" aria-label="تحرك يميناً">▶</button></div><div><button data-k="KeyP" aria-label="إيقاف مؤقت">❚❚</button><button data-k="ShiftLeft" aria-label="اندفاعة">⚡</button><button data-k="Space" aria-label="قفز">▲</button></div></div>
 <script>
 "use strict";
 const W=960,H=560,T=40,GY=480;
@@ -41,8 +58,8 @@ function fit(){const n=(window.devicePixelRatio||1)*(cv.clientWidth||W)/W,r=[1,M
 addEventListener('resize',fit);
 
 /* حفظ التقدم */
-let save={unlock:1,best:{surv:0,time:0,adv:0}};
-try{const s=JSON.parse(localStorage.getItem('ibrahim7'));if(s&&s.best)save=s}catch(e){}
+let save={unlock:1,best:{surv:0,time:0,adv:0},wallet:0,owned:[0,1,2,3]};
+try{const s=JSON.parse(localStorage.getItem('ibrahim7'));if(s&&s.best)save={...save,...s,best:{...save.best,...s.best},owned:Array.isArray(s.owned)?s.owned:[0,1,2,3],wallet:Math.max(0,Number(s.wallet)||0)}}catch(e){}
 const store=()=>{try{localStorage.setItem('ibrahim7',JSON.stringify(save))}catch(e){}};
 
 const opt=Object.assign({skin:0,all:false,sound:true,music:true,vol:2,q:2,shake:true,easy:false},save.opt);save.opt=opt;fit();
@@ -110,20 +127,30 @@ const say=t=>{msg=t;msgT=2.5};
 function screen(html,buttons){
  ui.hidden=false;ui.innerHTML=html+'<div class="row"></div>';const row=ui.querySelector('.row');
  buttons.forEach(([t,f,off])=>{const b=document.createElement('button');b.textContent=t;b.disabled=!!off;b.onclick=()=>{audio();tone(720,.07,'square',.05,300);b.blur();f()};row.appendChild(b)})}
+function shareGame(){
+ const url='https://ibrahimdarawsheh49-bot.github.io/MY-GAME-IBRAHIM/';
+ const data={title:'Ibrahim.7',text:'جرّب لعبة Ibrahim.7 العربية! مغامرة من 8 مراحل وأنماط لعب مختلفة.',url};
+ if(navigator.share){navigator.share(data).catch(()=>{})}
+ else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>say('تم نسخ رابط اللعبة!')).catch(()=>prompt('انسخ رابط اللعبة:',url))}
+ else{prompt('انسخ رابط اللعبة:',url)}
+}
+function shop(){state='shop';const buttons=SKINS.map((_,i)=>{const owned=save.owned.includes(i),cost=SKIN_COSTS[i];return [ (i===opt.skin?'✓ ':'')+SKIN_NAMES[i]+' — '+(owned?'مملوك':cost+' عملة'),()=>{if(owned){opt.skin=i;store();shop()}else if(save.wallet>=cost){save.wallet-=cost;save.owned.push(i);opt.skin=i;store();shop()}else say('تحتاج '+(cost-save.wallet)+' عملة إضافية')},!owned&&save.wallet<cost]});buttons.push(['رجوع للقائمة',menu]);screen('<h2>متجر الشخصيات</h2><p>رصيدك: '+save.wallet+' عملة</p><p>اشترِ الأزياء بالعملات التي تجمعها أثناء اللعب. لا توجد مشتريات حقيقية.</p>',buttons);}
+function aboutGame(){screen('<h2>Ibrahim.7</h2><p>لعبة منصات عربية مستقلة من تطوير إبراهيم.</p><p>8 مراحل مغامرة، سباق وقت، وتحدي البقاء.</p><p>تُحفظ أفضل النتائج والعملات والأزياء على هذا الجهاز فقط.</p><p>الإصدار 1.1 — شكراً لتجربتك!</p>',[['مشاركة اللعبة',shareGame],['رجوع',menu]])}
 function menu(){state='menu';mode='adv';level=0;build();hero(200);P.inv=0;cam=0;
- screen('<h1>Ibrahim.7</h1><p>اختر طريقة اللعب</p>',[['المغامرة: 8 مراحل',levels],['سباق الوقت',()=>start('time')],['البقاء: اهرب من الحمم',()=>start('surv')],['طريقة اللعب',help],['الإعدادات',settings]]);
- ui.insertAdjacentHTML('beforeend','<p>أفضل نتيجة: المغامرة '+save.best.adv+'، الوقت '+save.best.time+'، البقاء '+save.best.surv+'</p>')}
+ screen('<h1>Ibrahim.7</h1><p>الإصدار 1.1 — مغامرتك تبدأ الآن</p><p>اختر طريقة اللعب</p>',[['المغامرة: 8 مراحل',levels],['سباق الوقت',()=>start('time')],['البقاء: اهرب من الحمم',()=>start('surv')],['متجر الشخصيات',shop],['طريقة اللعب',help],['الإعدادات',settings],['شارك اللعبة',shareGame],['عن اللعبة',aboutGame]]);
+ ui.insertAdjacentHTML('beforeend','<p>رصيدك: '+save.wallet+' عملة | أفضل نتيجة: المغامرة '+save.best.adv+'، الوقت '+save.best.time+'، البقاء '+save.best.surv+'</p>')}
 function levels(){screen('<h2>اختر المرحلة</h2>',[...Array(8)].map((_,i)=>[i===7?'8: الزعيم':String(i+1),()=>start('adv',i),!opt.all&&i>=save.unlock]).concat([['رجوع',menu]]))}
-function help(){screen('<h2>طريقة اللعب</h2><p>الأسهم يمين ويسار (أو A و D) للمشي</p><p>المسافة أو السهم لفوق أو W للنط. كبسة أطول يعني نطة أعلى</p><p>كبسة النط مرتين ورا بعض = قفزة عالية كثير</p><p>Shift اندفاعة سريعة بالاتجاه اللي بتطلع عليه</p><p>P إيقاف مؤقت، M كتم الصوت، F ملء الشاشة</p><p>انط فوق الأعداء لتقضي عليهم، واضرب صندوق ؟ من تحت</p><p>الدرع يحميك من ضربة، المغناطيس يسحب العملات، الجناح يعطيك نطة ثانية</p>',[['رجوع',menu]])}
+function help(){screen('<h2>طريقة اللعب</h2><p>الأسهم يمين ويسار (أو A و D) للمشي</p><p>المسافة أو السهم لفوق أو W للنط. كبسة أطول يعني نطة أعلى</p><p>كبسة النط مرتين ورا بعض = قفزة عالية كثير</p><p>Shift اندفاعة سريعة بالاتجاه اللي بتطلع عليه</p><p>على الهاتف: استخدم أزرار الشاشة للحركة والقفز والاندفاعة والإيقاف</p><p>P إيقاف مؤقت، M كتم الصوت، F ملء الشاشة</p><p>انط فوق الأعداء لتقضي عليهم، واضرب صندوق ؟ من تحت</p><p>الدرع يحميك من ضربة، المغناطيس يسحب العملات، الجناح يعطيك نطة ثانية</p>',[['رجوع',menu]])}
 function settings(){const on=v=>v?'تشغيل':'إيقاف',set=(k,v)=>()=>{opt[k]=v;store();fit();settings()};
- screen('<h2>الإعدادات</h2>',[['المؤثرات: '+on(opt.sound),set('sound',!opt.sound)],['الموسيقى: '+on(opt.music),set('music',!opt.music)],['مستوى الصوت: '+['صامت','واطي','متوسط','عالي','أعلى'][opt.vol],set('vol',(opt.vol+1)%5)],['الجودة: '+['عادية','عالية','خارقة'][opt.q],set('q',(opt.q+1)%3)],['اهتزاز الشاشة: '+on(opt.shake),set('shake',!opt.shake)],['الصعوبة: '+(opt.easy?'سهلة، 5 أرواح':'عادية، 3 أرواح'),set('easy',!opt.easy)],['لون الجاكيت: '+['أحمر','أزرق','أخضر','بنفسجي'][opt.skin],set('skin',(opt.skin+1)%4)],['كل المراحل: '+(opt.all?'مفتوحة':'بالترتيب'),set('all',!opt.all)],['ملء الشاشة',full],['رجوع',state==='pause'?()=>{state='play';pause()}:menu]])}
+ screen('<h2>الإعدادات</h2>',[['المؤثرات: '+on(opt.sound),set('sound',!opt.sound)],['الموسيقى: '+on(opt.music),set('music',!opt.music)],['مستوى الصوت: '+['صامت','واطي','متوسط','عالي','أعلى'][opt.vol],set('vol',(opt.vol+1)%5)],['الجودة: '+['عادية','عالية','خارقة'][opt.q],set('q',(opt.q+1)%3)],['اهتزاز الشاشة: '+on(opt.shake),set('shake',!opt.shake)],['الصعوبة: '+(opt.easy?'سهلة، 5 أرواح':'عادية، 3 أرواح'),set('easy',!opt.easy)],['الشخصية: '+SKIN_NAMES[opt.skin],()=>{const owned=save.owned;const at=owned.indexOf(opt.skin);opt.skin=owned[(at+1)%owned.length];store();settings()}],['كل المراحل: '+(opt.all?'مفتوحة':'بالترتيب'),set('all',!opt.all)],['ملء الشاشة',full],['رجوع',state==='pause'?()=>{state='play';pause()}:menu]])}
 function full(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
 function pause(){if(state==='play'){state='pause';screen('<h2>استراحة</h2>',[['أكمل',()=>{state='play';ui.hidden=true}],['الإعدادات',settings],['القائمة الرئيسية',menu]])}else if(state==='pause'){state='play';ui.hidden=true}}
 function finish(win){
- state='end';won=win;const s=mode==='surv'?Math.floor(P.x/T)+coins*5:score+coins*10;
- const rec=s>save.best[mode];if(rec)save.best[mode]=s;store();
+ if(state==='end')return;
+ state='end';won=win;save.wallet=(save.wallet||0)+coins;const s=mode==='surv'?Math.floor(P.x/T)+coins*5:score+coins*10;
+ const rec=s>save.best[mode];if(rec)save.best[mode]=s;if(mode==='adv'&&win)save.unlock=Math.max(save.unlock,Math.min(8,level+2));store();
  tone(win?520:200,.6,'triangle',.1,win?500:-150);
- screen('<h2>'+(win?'مبروك! ختمت اللعبة':'خلصت المحاولة')+'</h2><p>النتيجة: '+s+(rec?' (رقم قياسي جديد)':'')+'</p>',[['العب مرة ثانية',()=>start(mode,mode==='adv'?level:0)],['القائمة الرئيسية',menu]])}
+ screen('<h2>'+(win?'مبروك! ختمت اللعبة':'خلصت المحاولة')+'</h2><p>النتيجة: '+s+(rec?' (رقم قياسي جديد)':'')+'</p>',[['العب مرة ثانية',()=>start(mode,mode==='adv'?level:0)],['شارك اللعبة',shareGame],['القائمة الرئيسية',menu]])}
 
 /* التحكم: e.code يشتغل حتى لو الكيبورد عربي */
 const keys={};const JUMP=['Space','ArrowUp','KeyW'];
@@ -136,6 +163,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyM')mute=!mute;if(e.code==='KeyF')full()});
 addEventListener('keyup',e=>{keys[e.code]=false;if(JUMP.includes(e.code)&&P&&!P.air&&P.vy<-430)P.vy=-430});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(state==='play')pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=false;if(state==='play')pause()}});
 
 const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const solid=(c,r)=>L.tiles.has(key(c,r));
@@ -308,7 +336,9 @@ function grad(y0,y1,a,b){const l=g.createLinearGradient(0,y0,0,y1);l.addColorSto
 function limb(x,y,a,len,w,col,end,er){const ex=x+Math.sin(a)*len,ey=y+Math.cos(a)*len;g.lineCap='round';
  for(const[c,d]of[['#0d1528',w+3],[col,w]]){g.strokeStyle=c;g.lineWidth=d;g.beginPath();g.moveTo(x,y);g.lineTo(ex,ey);g.stroke()}
  if(er>4)box(ex-4,ey-3,13,8,4,end);else dot(ex,ey,er,end)}
-const SKINS=[['#ff5a4a','#b3261e'],['#4da3ff','#1b4fa8'],['#3ed07a','#17733f'],['#b57bff','#5b2ea6']];
+const SKINS=[['#ff5a4a','#b3261e'],['#4da3ff','#1b4fa8'],['#3ed07a','#17733f'],['#b57bff','#5b2ea6'],['#ffd34e','#a96b00'],['#27d4c5','#087c79'],['#f28acb','#a32b72'],['#e7edf7','#71829e']];
+const SKIN_NAMES=['المغامر الأحمر','البرق الأزرق','الغابة الخضراء','الساحر البنفسجي','الذهب الملكي','المحيط','الوردي','الثلجي'];
+const SKIN_COSTS=[0,0,0,0,80,120,160,220];
 function drawHero(){
  const J=SKINS[opt.skin];
  if(P.inv>0&&Math.floor(time*14)%2)return;
